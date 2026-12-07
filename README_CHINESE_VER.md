@@ -241,4 +241,4 @@ $$
 
 - 示例算例 `wout_final.nc` 来自 **QUASR**（quasisymmetric stellarator repository），生成于 simsopt；引用：A. Giuliani, *J. Plasma Phys.* **90**, 905900303 (2024), DOI: 10.1017/S0022377824000412。
 - 逆变重构的理论来源：S. A. Lazerson, matlabVMEC wiki（<https://github.com/lazersos/matlabVMEC/wiki>）；VMEC 与 Boozer 坐标的约定见 S. P. Hirshman & J. C. Whitson, *Phys. Fluids* **26**, 3553 (1983) 与 S. P. Hirshman, "Transformation from VMEC to Boozer coordinates" (1995)。
-- 对应的完整推导与讨论见课程报告（`../项目汇总/物理学综合实践报告.tex`）以及英文稿 `Improved Reconstruction of VMEC Magnetic Fields`。
+- 对应的完整推导与讨论见课程报告“[Improved_Reconstruction_of_VMEC_Magnetic_Fields](Paper/Improved_Reconstruction_of_VMEC_Magnetic_Fields.pdf)”

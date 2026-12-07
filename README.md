@@ -241,4 +241,4 @@ and plot it against $s$, against $nfp$ and against `mnmax`. This is far more con
 
 - The example `wout_final.nc` comes from **QUASR** (quasisymmetric stellarator repository), generated with simsopt; cite: A. Giuliani, *J. Plasma Phys.* **90**, 905900303 (2024), DOI: 10.1017/S0022377824000412.
 - The contravariant reconstruction follows S. A. Lazerson's matlabVMEC wiki (<https://github.com/lazersos/matlabVMEC/wiki>); the VMEC and Boozer-coordinate conventions follow S. P. Hirshman & J. C. Whitson, *Phys. Fluids* **26**, 3553 (1983) and S. P. Hirshman, "Transformation from VMEC to Boozer coordinates" (1995).
-- The full derivation and discussion are in the companion course report (in Chinese, `../项目汇总/物理学综合实践报告.tex`) and in the English manuscript `Improved Reconstruction of VMEC Magnetic Fields`.
+- The full derivation and discussion are in the companion course report “[Improved_Reconstruction_of_VMEC_Magnetic_Fields](Paper/Improved_Reconstruction_of_VMEC_Magnetic_Fields.pdf)”

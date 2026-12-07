@@ -1,0 +1,561 @@
+% !TeX program = xelatex
+% English translation of "VMEC Field Reconstruction, Problem and Optimization".
+% Translation only: the wording follows the Chinese original sentence by sentence;
+% no technical content has been changed.
+\documentclass[UTF8,11pt,a4paper]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{pifont}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{caption}
+\captionsetup[figure]{name=Figure} % caption label in English
+\renewcommand{\abstractname}{Abstract}
+\renewcommand{\refname}{References} % bibliography heading in English
+\usepackage[sort]{gbt7714} % GB/T 7714-2015 reference style (numeric)
+\citestyle{super}          % in-text citations as superscript [n]
+
+\geometry{left=2.4cm,right=2.4cm,top=2.5cm,bottom=2.5cm}
+\linespread{1.12}
+\setlength{\emergencystretch}{1em}
+\allowdisplaybreaks[4]
+
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\dd}{\mathrm{d}}
+
+\title{Improved Reconstruction of VMEC Magnetic Fields}
+\author{Yusong Jin}
+\date{}
+
+\begin{document}
+	\maketitle
+	
+	\begin{abstract}
+		Magnetic fields in three-dimensional magnetohydrodynamic equilibria are usually reconstructed from the Fourier coefficients written by equilibrium codes such as VMEC. The coefficients stored for the contravariant and covariant components are two independent truncated series, so they need not describe exactly the same field: a field rebuilt from them can have a non-zero divergence, and the current derived from it a non-zero radial component. Starting from the analytic relations between the VMEC coefficients and the Boozer-coordinate representation, we compare two reconstructions of the same equilibrium, one from the stored contravariant coefficients and one from the expanded expressions in terms of $\Phi'$, $\iota$, $\lambda$ and $\sqrt{g}$. For a quasi-axisymmetric configuration from the QUASR database, the second representation reduces the root-mean-square divergence from $\sim10^{-2}$ to the finite-difference level and the radial current by one to two orders of magnitude, at the cost of a one-percent change in $B^u$ and a tenth-of-a-percent change in $B^v$. The vanishing of the divergence and of $J^s$ in the reconstructed representation is an algebraic identity, and is therefore a consistency check of the stored coefficients rather than a validation of the field. We suggest using the contravariant components when the divergence matters and the covariant ones when the current matters.
+	\end{abstract}
+	
+	\section{Introduction}
+	
+	Stellarators confine a hot plasma in a three-dimensional magnetic field whose properties are fixed by the shape of the outermost flux surface and by the coil system\cite{helander2014}. Since the plasma itself contributes to the field, the equilibrium is obtained from a magnetohydrodynamic (MHD) calculation rather than from the vacuum field alone; VMEC\cite{hirshman1983,schilling2026} is the most widely used code for this purpose. Its solution is a set of nested flux surfaces, each stored as Fourier coefficients of the cylindrical coordinates.
+	
+	For most applications the field is needed either in real space or in a curvilinear coordinate system attached to the surfaces. The usual choice is a set of flux coordinates with straight field lines, of which Boozer coordinates are the most common\cite{boozer1981,boozer1982,dhaeseleer1991}. In these coordinates the field admits both a contravariant representation, $\boldsymbol{B}=B^u\hat{e}_u+B^v\hat{e}_v+B^s\hat{e}_s$ with $B^s=0$, and a covariant one, $\boldsymbol{B}=B_s\nabla s+B_u\nabla u+B_v\nabla v$, whose components are related to the current. VMEC writes out both sets of coefficients, together with $\lambda$, $\iota$, $\Phi'$ and $\sqrt{g}$, so that either representation can be reconstructed; the transformation between them is described in \cite{hirshman1995}.
+	
+	In practice the two sets are truncated Fourier series of finite order, and nothing forces them to describe exactly the same field. The reconstructed field may therefore have a non-zero divergence, and the current computed from it a non-zero radial component, even though both vanish identically for a field that can be written in the forms above with single-valued $\lambda$ and $\nu$. For this reason the coefficients may be called redundant, or over-complete: the same field is stored twice, through two independent expansions.
+	
+	This paper compares two reconstructions of the same equilibrium. The first uses the stored coefficients exactly as written by VMEC. The second replaces them by the analytic expressions obtained by expanding the Boozer representation in the VMEC angle convention -- for instance $B^u=\Phi'(\iota-\lambda_v)/\sqrt{g}$ and $B^v=\Phi'(1+\lambda_u)/\sqrt{g}$ in the divergence scenario, and the corresponding covariant form in the curl scenario. Both are applied to a quasi-axisymmetric configuration (\texttt{QA\_nfp4}) taken from the QUASR database\cite{giuliani2024}, for which the resulting divergence is quantified on the $R$--$Z$ and $u$--$v$ planes and the radial current on the $u$--$v$ plane.
+	
+	The paper is organized as follows. Section~2 recalls the background. Sections~3 and~4 derive and test the improved reconstructions in the divergence and curl scenarios, Section~5 discusses the gradient tensor, and Section~6 summarizes the results.
+	
+	\section{Background}
+	
+	To design stellarator configurations with good confinement properties we need a high-accuracy method for computing the magnetic field. Because the hot plasma itself modifies the field, we obtain the field configuration from a magnetohydrodynamic (MHD) equilibrium calculation, taking the balance between the plasma pressure-gradient force and the Lorentz force of the external field as the governing condition.
+	
+	VMEC (the Variational Moments Equilibrium Code)\cite{hirshman1983,schilling2026} is currently the most widely used MHD equilibrium code. It outputs the parameters of each magnetic surface as Fourier coefficients, and these coefficients, after summation and a coordinate transformation, can be reconstructed into the stellarator field in real space.
+	
+	In a quasi-symmetric stellarator with rather special properties (\texttt{QA\_nfp4}), the reconstructed field turns out not to be divergence-free. The figure below shows how far the divergence departs from zero on two toroidal-angle cross-sections.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=\linewidth]{figures/original_figure.png}
+		\caption{Original figure of the divergence problem}
+	\end{figure}
+	
+	Analysis shows that the Fourier coefficients output by VMEC satisfy certain internal constraints, which may be regarded as a representational redundancy (or an ``overdetermined'' character). Since the quality of a field reconstruction can be judged from several aspects, the following sections restrict the discussion to specific scenarios and, within each scenario, propose a better way of representing the field.
+	
+	
+	\section{A Better Reconstruction in the Divergence Scenario}
+	
+	\subsection{Theoretical Background}
+	
+	As noted in the background, the Fourier-coefficient output must undergo a coordinate transformation before it can represent the field in real space. The theoretical source of the transformation is the wiki of Samuel Aaron Lazerson's matlabVMEC project\cite{matlabvmec} (\url{https://github.com/lazersos/matlabVMEC/wiki}).
+	
+	We start from the general contravariant form of the field, i.e. the formula that uses $B^u$ and $B^v$:
+	
+	\[
+	\boldsymbol{B}=B^u\hat{e}_u+B^v\hat{e}_v,\ B^s=0
+	\]
+	
+	In cylindrical coordinates,
+	
+	\[
+	\boldsymbol{x}=R\hat{e}_R+Z\hat{e}_Z
+	\]
+	
+	Parametrising the field line as $x(t)$, the field components are the rates of change along the field line:
+	
+	\[
+	\begin{cases}
+		\frac{dR}{dt}&=B_R \\
+		R\frac{d\Phi}{dt}&=B_{\Phi} \\
+		\frac{dZ}{dt}&=B_Z
+	\end{cases}	
+	\]
+	
+	Changing variables, i.e. treating the three cylindrical coordinates as functions of $(u,v)$, and expanding, we obtain
+	
+	\[
+	\begin{cases}
+		B^u\frac{dR}{du}+B^v\frac{dR}{dv}&=B_R \\
+		R B^v&=B_{\Phi} \\
+		B^u\frac{dZ}{du}+B^v\frac{dZ}{dv}&=B_Z
+	\end{cases}	
+	\]
+	
+	This is Lazerson's coordinate-transformation formula.
+	
+	Next, consider the contravariant form in Boozer coordinates,
+	
+	\[
+	B=\nabla\Psi\times\nabla\theta^*+\iota\nabla\zeta\times\nabla\Psi
+	\]
+	
+	The VMEC coordinate conventions are\cite{hirshman1995}
+	
+	\[
+	\begin{cases}
+		\Psi&=\frac{\Phi(s)}{2\pi} \\
+		\theta^*&=2\pi(u+\lambda(s,u,v))\\
+		\zeta&=2\pi v\\
+		\iota&=\iota(s)
+	\end{cases}
+	\]
+	
+	The contravariant basis-vector relations are
+	
+	\[
+	\frac{1}{\sqrt{g}}=\nabla s\cdot\nabla u\times\nabla v
+	\]
+	
+	\[
+	\hat{e_u}=\sqrt{g}(\nabla v\times\nabla s),\ \hat{e_v}=\sqrt{g}(\nabla s\times\nabla u)
+	\]
+	
+	Substituting the conditions above into the contravariant Boozer form gives directly
+	
+	\[
+	B=\frac{\Phi'}{\sqrt{g}}[(\iota-\lambda_v)\hat{e_u}+(1+\lambda_u)\hat{e_v}]
+	\]
+	
+	from which the identity follows immediately
+	
+	\[
+	\begin{cases}
+		B^u=\frac{\Phi'}{\sqrt{g}}(\iota-\lambda_v)\\
+		B^v=\frac{\Phi'}{\sqrt{g}}(1+\lambda_u)
+	\end{cases}
+	\]
+	
+	Substituting these expressions for $B^u$ and $B^v$ into Lazerson's transformation formula gives the transformation actually used in the code.
+	
+	The two coordinate transformations are therefore strictly equivalent; they differ only in numerical precision in the code implementation.
+	
+	\subsection{Verification by Finite-Difference}
+	
+	For the two transformation formulas above -- i.e. the two ways of combining the Fourier coefficients -- we wrote a series of verification codes for the divergence scenario.
+	
+	For labelling convenience, in the figures below ``stored'' denotes Lazerson's transformation and ``model'' the theoretically divergence-free transformation.
+	
+	To verify the divergence in real $R$--$Z$ space, interpolation is the most natural approach.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.78\linewidth]{figures/stage12_compare.png}
+		\caption{\texttt{The two coordinate transformations, interpolation on the R--Z plane}}
+	\end{figure}
+	
+	It can be seen that, although the improved transformation does not eliminate the divergence inside the magnetic surface completely, it clearly reduces it.
+	
+	\subsection{Verification with the Analytic Formula}
+	
+	Besides interpolation, the code uses the following formula to compute the divergence
+	
+	\[
+	\nabla\cdot B=\frac{1}{\sqrt{g}}\partial_i(\sqrt{g}B^i)
+	\]
+	
+	It can be verified that in the metric representation the divergence of the contravariant form is identically zero. This is the cleanest calculation; in the figure below the divergence is exactly zero to machine precision.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.8\linewidth]{figures/stage3_metric_rz.png}
+		\caption{\texttt{Metric representation: verification on the R--Z plane}}
+	\end{figure}
+	
+	
+	\subsection{Direct Comparison of the Two Representations}
+	
+	The sections above judged the quality of the two reconstructions by computing the divergence.
+	
+	A more direct idea is to compare the field magnitudes point by point in $u$--$v$ and $R$--$Z$ coordinates. The figures below plot the relative error of the right-hand expression with respect to the left-hand one; blank regions are masked out to avoid a blow-up from division by zero.
+	
+	The relative error is of order $1\%$ for $B^u$ and of order $0.1\%$ for $B^v$.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=\linewidth]{figures/clebsch_bsup_uv.png}
+		\caption{Relative error of the components: comparison in $u$--$v$ coordinates}
+	\end{figure}
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.72\linewidth]{figures/clebsch_rz.png}
+		\caption{Relative error of the components: comparison in $R$--$Z$ coordinates}
+	\end{figure}
+	
+	\subsection{Conclusion}
+	
+	In scenarios that require the divergence, taking $\frac{\Phi'}{\sqrt{g}}(\iota-\lambda_v)$ and $\frac{\Phi'}{\sqrt{g}}(1+\lambda_u)$ as the contravariant components of the field gives better physical properties.
+	
+	\section{A Better Reconstruction in the Curl Scenario}
+	
+	All the coordinate transformations above use the contravariant components of the field. However, the VMEC output also retains the covariant components. Since the covariant form of the field is related to the current, and the current to the curl of the field, we can discuss a better reconstruction in the curl scenario.
+	
+	\subsection{Theoretical Background}
+	\label{sec:covtheory}
+	
+	What is mainly used here is the covariant form of the field\cite{boozer1981,boozer2019}
+	
+	\[
+	\vec{B} = G \nabla \zeta_0 + (\nabla \theta_0 + \nabla \lambda) I
+	+ (G + \iota I) \nabla \nu
+	+ \left(\beta + I \nu \frac{d \iota}{d\psi}\right) \nabla \psi
+	\]
+	
+	from which we read off the covariant components (the factor of $2
+	\pi$ is temporarily omitted; it does not affect the ratios between the different parts later)
+	
+	
+	\[
+	B_{u} = \left( 1 + \frac{\partial\lambda}{\partial u}\right) I
+	+ (G + \iota I) \frac{\partial\nu}{\partial u}
+	\]
+	
+	\[
+	B_{v} = G + I \frac{\partial\lambda}{\partial v}
+	+ (G + \iota I) \frac{\partial\nu}{\partial v}
+	\]
+	
+	\[
+	B_{s} = \beta + I\nu\frac{d\iota}{ds} + I\frac{\partial\lambda}{\partial s } + (G + \iota I)\frac{\partial \nu}{\partial s }
+	\]
+	
+	where
+	
+	\[
+	I=B^c_{u,0,0}~,G=B^c_{v,0,0}
+	\]
+	
+	and we define
+	
+	\[
+	\begin{cases}
+		\hat{w}_{m,n}^s = \hat{B}_{\theta_0,m,n}^c / m = -\hat{B}_{\zeta_0,m,n}^c / n, \\
+		\hat{w}_{m,n}^c = -\hat{B}_{\theta_0,m,n}^s / m = \hat{B}_{\zeta_0,m,n}^s / n
+	\end{cases}
+	\]
+	
+	Using $(\nabla\times\boldsymbol{B})^i=\dfrac{1}{\sqrt g}\varepsilon^{ijk}\partial_j B_k$ and substituting term by term:
+	
+	\[
+	\mu_0J^s=\frac{1}{\sqrt g}\bigl(\partial_u B_v-\partial_v B_u\bigr)
+	=\frac{1}{\sqrt g}\Bigl[I\bigl(\lambda_{vu}-\lambda_{uv}\bigr)
+	+(G+\iota I)\bigl(\nu_{vu}-\nu_{uv}\bigr)\Bigr]=0
+	\]
+	
+	\[
+	\mu_0J^u=\frac{1}{\sqrt g}\bigl(\partial_v B_s-\partial_s B_v\bigr)
+	=\frac{1}{\sqrt g}\Bigl[\Psi'\beta_v-G_s\bigl(1+\nu_v\bigr)
+	-I_s\bigl(\lambda_v+\iota\nu_v\bigr)\Bigr]
+	\]
+	
+	\[
+	\mu_0J^v=\frac{1}{\sqrt g}\bigl(\partial_s B_u-\partial_u B_s\bigr)
+	=\frac{1}{\sqrt g}\Bigl[I_s\bigl(1+\lambda_u+\iota\nu_u\bigr)
+	+G_s\nu_u-\Psi'\beta_u\Bigr]
+	\]
+	
+	Writing $\theta_B=u+\lambda+\iota\nu$, the combinations in the brackets are $(\theta_B)_u=1+\lambda_u+\iota\nu_u$ and $(\theta_B)_v=\lambda_v+\iota\nu_v$, so the two equations can be written as
+	
+	\[
+	\mu_0J^u=\frac{1}{\sqrt g}\Bigl[\Psi'\beta_v-G_s(1+\nu_v)-I_s(\theta_B)_v\Bigr],
+	\qquad
+	\mu_0J^v=\frac{1}{\sqrt g}\Bigl[I_s(\theta_B)_u+G_s\nu_u-\Psi'\beta_u\Bigr]
+	\]
+	
+	Here $J^s\equiv0$ follows because the mixed partial derivatives of both $\lambda$ and $\nu$ cancel simultaneously ($\lambda_{uv}=\lambda_{vu}$, $\nu_{uv}=\nu_{vu}$).
+	
+	Both $J^u$ and $J^v$ contain $\beta_u,\beta_v$: in VMEC coordinates $\beta$ varies with angle, so both are generally non-zero. Only when $\beta=\beta(\Psi)$ do we have
+	
+	\[
+	\mu_0J^u=-\frac{G_s(1+\nu_v)+I_s(\theta_B)_v}{\sqrt g},\qquad
+	\mu_0J^v=\frac{I_s(\theta_B)_u+G_s\nu_u}{\sqrt g}
+	\]
+	
+	The vacuum condition is $I_s=G_s=0$ and $\beta=\beta(\Psi)$.
+	
+	
+	\subsection{Finite-Difference Verification of the Contravariant Components (Cylindrical Coordinates)}
+	
+	We first check whether the two contravariant components, which were found suitable in the divergence scenario, are equally suitable for the curl calculation.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.7\linewidth]{figures/curl_fields_compare.png}
+		\caption{Curl of the two contravariant representations: cylindrical coordinates}
+	\end{figure}
+	
+	The two distributions almost coincide, and both show a pronounced ``current-carrying'' character. This indicates that the contravariant components are not suitable for the curl calculation.
+	
+	\subsection{Finite-Difference Verification of the Contravariant Components ($u$--$v$ Coordinates)}
+	
+	We repeat the verification on the $u$--$v$ plane, as a comparison for the covariant components.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.8\linewidth]{figures/curl_uv_fields.png}
+		\caption{Curl of the two contravariant representations: $u$--$v$ coordinates}
+	\end{figure}
+	
+	\subsection{Finite-Difference Verification of the Covariant Components ($u$--$v$ Coordinates)}
+	
+	We compute $J^s$ by finite differences using, respectively, the stored components $B_u,B_v$ and the reconstruction expression derived in Section~\ref{sec:covtheory}; the results are as follows.
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.7\linewidth]{figures/js_stored_vs_recon.png}
+		\caption{Curl of the two covariant representations: $u$--$v$ coordinates}
+	\end{figure}	
+	
+	It can be seen that the reconstruction expression also clearly reduces the curl in the $s$ direction.
+	
+	Since the other components contain $\beta$ and no algebraic identity guarantees that the curl vanishes, we do not use the reconstruction expression for their finite-difference verification.
+	
+	
+	\subsection{Self-Consistency of the Covariant and Contravariant Components}
+	
+	The covariant and contravariant components transform into each other through the metric
+	
+	\[
+	B_i=g_{ij}B^j
+	\]
+	
+	so the difference between them provides a self-consistency check.
+	
+	Note that VMEC provides directly only the magnitude of the determinant of the metric $g$, not its individual components.
+	
+	The components are inferred from $(R(u,v),Z(u,v))$; here we only list the expressions and omit the derivation:
+	
+	\[
+	\begin{cases}
+		g_{ss} &= R_s² + Z_s²\\
+		g_{uu} &= R_u² + Z_u²\\
+		g_{vv} &= R_v² + R² + Z_v²\\
+		g_{su} &= R_s R_u + Z_s Z_u\\
+		g_{sv} &= R_s R_v + Z_s Z_v\\
+		g_{uv} &= R_u R_v + Z_u Z_v
+	\end{cases}
+	\]
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.7\linewidth]{figures/consistency_comp_uv.png}
+		\caption{Direct comparison of the field components}
+	\end{figure}
+	
+	\begin{figure}[!htb]
+		\centering
+		\includegraphics[width=0.7\linewidth]{figures/consistency_eff_uv.png}
+		\caption{Indirect comparison through the curl calculation}
+	\end{figure}
+	
+	The upper figure is a direct comparison of the field components; the deviations of $(B_s,B_u,B_v)$ are of order $10^{-4},10^{-3},10^{-3}$~T, respectively. The lower figure is an indirect comparison through the two ways of computing the current; the deviations of $(J^s,J^u,J^v)$ are all of order $1$~A.
+	
+	\section{The Gradient}
+	
+	Particle simulations explicitly use the $\nabla B$ tensor, so it is necessary to examine the accuracy of its computation.
+	
+	\subsection{Theoretical Derivation}
+
+	\textbf{Representation in the orthonormal Cartesian basis}
+	
+	The most direct representation is Cartesian, but VMEC gives an expansion in cylindrical coordinates $(R,\Phi,Z)$; the computation therefore has to go through cylindrical coordinates and then back to Cartesian.
+	
+	$\nabla\boldsymbol{B}$ is a second-order tensor
+	
+	\[
+	\nabla\boldsymbol{B}=\frac{\partial B_i}{\partial x_j}\nabla x^i \nabla x^j
+	\]
+	
+	Since $B$ depends directly on $(s,u,v)$, the chain rule gives
+	
+	\[
+	\frac{\partial \boldsymbol{B}}{\partial x_j}=\sum_k\frac{\partial u^k}{\partial x_j}\frac{\partial \boldsymbol{B}}{\partial u^k}
+	\quad\Longrightarrow\quad
+	\nabla\boldsymbol{B}=J^{-1}M
+	\]
+	
+	(This discussion already appeared in the ``explicit inverse'' computation of the divergence above.)
+	
+	The left-hand side is the gradient in Cartesian coordinates, but what can be computed directly is the gradient in cylindrical coordinates; we therefore compute in cylindrical coordinates first and then transform to Cartesian.
+	
+	One further point is that in cylindrical coordinates the two basis vectors $\boldsymbol{e}_R,\boldsymbol{e}_\phi$ rotate with $v$ ($\partial_v\boldsymbol{e}_R=\boldsymbol{e}_\phi,\ \partial_v\boldsymbol{e}_\phi=-\boldsymbol{e}_R$); the three parameter-space derivatives are therefore (the basis here is still the cylindrical one)
+	
+	\[
+	\begin{cases}
+		\partial_s\boldsymbol{B}=(\partial_s B_R,\ \partial_s B_\phi,\ \partial_s B_Z)\\[2pt]
+		\partial_u\boldsymbol{B}=(\partial_u B_R,\ \partial_u B_\phi,\ \partial_u B_Z)\\[2pt]
+		\partial_v\boldsymbol{B}=(\partial_v B_R-B_\phi,\ \partial_v B_\phi+B_R,\ \partial_v B_Z)
+	\end{cases}
+	\]
+	
+	The two extra terms in the $v$ column are the contributions of the rotating basis. After transforming to the fixed Cartesian basis, the $k$-th column of $M$ is
+	
+	\[
+	\boldsymbol{m}_k\equiv\partial_k\boldsymbol{B}
+	=\begin{pmatrix}
+		(\partial_k B_R)\cos v-(\partial_k B_\phi)\sin v\\[2pt]
+		(\partial_k B_R)\sin v+(\partial_k B_\phi)\cos v\\[2pt]
+		\partial_k B_Z
+	\end{pmatrix},
+	\qquad k=s,u,v
+	\]
+	
+	where for $k=v$ one takes $\partial_vB_R-B_\phi$ and $\partial_vB_\phi+B_R$ as above. Hence
+	
+	\[
+	M=(\boldsymbol{m}_s,\ \boldsymbol{m}_u,\ \boldsymbol{m}_v)
+	\]
+	
+	and $J$ is likewise taken in Cartesian components:
+	
+	\[
+	J=\begin{pmatrix}
+		R_s\cos v & R_u\cos v & R_v\cos v-R\sin v\\
+		R_s\sin v & R_u\sin v & R_v\sin v+R\cos v\\
+		Z_s & Z_u & Z_v
+	\end{pmatrix}
+	\]
+	
+	\textbf{Representation in the covariant basis}
+	
+	The discussion above was carried out in Cartesian and cylindrical coordinates. If one takes the covariant basis of $(s,u,v)$, the Jacobian need not be considered.
+	
+	Denote the components in this case by $T_{ij}$
+	
+	\[
+	T_{ij}=\partial_j B_i \qquad i,j=s,u,v
+	\]
+	
+	Concretely they can be reconstructed from $(R,Z)$ and $(B_R,B_{\Phi},B_Z)$; we do not expand them in detail
+	
+	\[
+	\begin{cases}
+		T_{ss}=R_s\partial_s B_R+Z_s\partial_s B_Z\\[2pt]
+		T_{su}=R_s\partial_u B_R+Z_s\partial_u B_Z\\[2pt]
+		T_{sv}=R_s(\partial_v B_R-B_\phi)+Z_s\partial_v B_Z\\[2pt]
+		T_{us}=R_u\partial_s B_R+Z_u\partial_s B_Z\\[2pt]
+		T_{uu}=R_u\partial_u B_R+Z_u\partial_u B_Z\\[2pt]
+		T_{uv}=R_u(\partial_v B_R-B_\phi)+Z_u\partial_v B_Z\\[2pt]
+		T_{vs}=R_v\partial_s B_R+R\partial_s B_\phi+Z_v\partial_s B_Z\\[2pt]
+		T_{vu}=R_v\partial_u B_R+R\partial_u B_\phi+Z_v\partial_u B_Z\\[2pt]
+		T_{vv}=R_v(\partial_v B_R-B_\phi)+R(\partial_v B_\phi+B_R)+Z_v\partial_v B_Z
+	\end{cases}
+	\]
+	
+	Comparing the gradient-tensor components with the definitions of the divergence and curl gives two identities
+	
+	\[
+	\rm tr(\nabla B)=\nabla\cdot\boldsymbol{B}=0,\qquad
+	T_{ij}-T_{ji}=-\varepsilon_{ijk}(\nabla\times\boldsymbol{B})^k
+	\]
+	
+	That is, the trace corresponds to the divergence and the antisymmetric part to the curl; this can serve as an independent check. No single-particle simulation is carried out directly in this paper, so the verification is left to future work.
+	
+	\section{Summary}
+	
+	This paper proposes and verifies, in the divergence and curl scenarios, better combinations of VMEC coefficients for reconstructing the magnetic field.
+	
+	The theory in this paper concerns mainly the coordinate representation of the magnetic field and coordinate transformations; it does not yet cover the variational solution of the MHD equilibrium in VMEC. In the numerical work we also met many technical details; for example, when computing the divergence one must distinguish the error introduced by the finite-difference operation itself from the inconsistency of the reconstruction coefficients.
+	
+	Future work could examine whether the magnetic fields of other configurations exhibit the same problem, or could proceed from the reconstruction scheme and the accuracy of single-particle simulations, or from the basic principles of VMEC, to analyse the accuracy of the output coefficients.
+	
+	% ============ References (GB/T 7714-2015, numeric) ============
+	% Entry order = order of first citation in the text; to add a reference,
+	% insert a \bibitem{key} below in the same format and cite it with \cite{key}.
+	\providecommand{\natexlab}[1]{#1}
+	\expandafter\ifx\csname urlstyle\endcsname\relax\else
+	\urlstyle{same}\fi
+	\expandafter\ifx\csname href\endcsname\relax
+	\DeclareUrlCommand\doi{\urlstyle{rm}}
+	\def\eprint#1#2{#2}
+	\else
+	\def\doi#1{\href{https://doi.org/#1}{\nolinkurl{#1}}}
+	\let\eprint\href
+	\fi
+	
+	\begin{thebibliography}{10}
+	
+	\bibitem{helander2014}
+	HELANDER P.
+	\newblock Theory of plasma confinement in non-axisymmetric magnetic fields\allowbreak[J/OL].
+	\newblock Reports on Progress in Physics, 2014, 77\allowbreak(8): 087001.
+	\newblock DOI: \doi{10.1088/0034-4885/77/8/087001}.
+	
+	\bibitem{hirshman1983}
+	HIRSHMAN S~P, WHITSON J~C.
+	\newblock Steepest-descent moment method for three-dimensional magnetohydrodynamic equilibria\allowbreak[J/OL].
+	\newblock Physics of Fluids, 1983, 26\allowbreak(12): 3553-3568.
+	\newblock DOI: \doi{10.1063/1.864116}.
+	
+	\bibitem{schilling2026}
+	SCHILLING J.
+	\newblock The numerics of {VMEC++}\allowbreak[EB/OL].
+	\newblock 2026\allowbreak[2026-11-30].
+	\newblock \url{https://arxiv.org/abs/2502.04374}.
+	\newblock DOI: \doi{10.48550/arXiv.2502.04374}.
+	
+	\bibitem{boozer1981}
+	BOOZER A~H.
+	\newblock Plasma equilibrium with rational magnetic surfaces\allowbreak[J/OL].
+	\newblock Physics of Fluids, 1981, 24\allowbreak(11): 1999-2003.
+	\newblock DOI: \doi{10.1063/1.863297}.
+	
+	\bibitem{boozer1982}
+	BOOZER A~H.
+	\newblock Establishment of magnetic coordinates for a given magnetic field\allowbreak[J/OL].
+	\newblock Physics of Fluids, 1982, 25\allowbreak(3): 520-521.
+	\newblock DOI: \doi{10.1063/1.863765}.
+	
+	\bibitem{dhaeseleer1991}
+	D'HAESELEER W~D, HITCHON W~N~G, CALLEN J~D, et~al.
+	\newblock Flux coordinates and magnetic field structure: A guide to a fundamental tool of plasma theory\allowbreak[M].
+	\newblock Berlin: Springer-Verlag, 1991.
+	
+	\bibitem{hirshman1995}
+	HIRSHMAN S~P.
+	\newblock Transformation from {VMEC} to {Boozer} coordinates\allowbreak[R].
+	\newblock Oak Ridge, TN: Oak Ridge National Laboratory, 1995.
+	
+	\bibitem{giuliani2024}
+	GIULIANI A.
+	\newblock Direct stellarator coil design using global optimization: application to a comprehensive exploration of quasi-axisymmetric devices\allowbreak[J/OL].
+	\newblock Journal of Plasma Physics, 2024, 90: 905900303.
+	\newblock DOI: \doi{10.1017/S0022377824000412}.
+	
+	\bibitem{matlabvmec}
+	LAZERSON S~A.
+	\newblock matlab{VMEC}: {VMEC} in {MATLAB}\allowbreak[EB/OL].
+	\newblock 2026\allowbreak[2026-11-30].
+	\newblock \url{https://github.com/lazersos/matlabVMEC}.
+	
+	\bibitem{boozer2019}
+	BOOZER A~H.
+	\newblock Coordinate descriptions of magnetic fields\allowbreak[R].
+	\newblock Columbia University, 2019.
+	
+\end{thebibliography}
+	
+\end{document}
