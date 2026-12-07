@@ -1,0 +1,5 @@
+# normalise text files to LF in the repository, keep binaries untouched
+* text=auto eol=lf
+
+*.nc   binary
+*.png  binary
